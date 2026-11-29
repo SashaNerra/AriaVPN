@@ -5,23 +5,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fix files
+      - name: Generate Pastel UI & Fix Files
         run: |
           find . -type f \( -name "*.gradle" -o -name "*.kt" -o -name "*.xml" \) -exec sed -i '1s/^\xEF\xBB\xBF//' {} +
           sed -i 's|mavenCentral()|maven { url "https://googleapis.com" }; mavenCentral()|g' settings.gradle
           printf "android.useAndroidX=true\norg.gradle.jvmargs=-Xmx2048m\n" > gradle.properties
+          mkdir -p app/src/main/res/drawable app/src/main/res/layout app/src/main/java/com/example/localvpn
+
           cat << 'EOF' > app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://android.com">
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-              <application android:allowBackup="true" android:label="AriaVPN" android:theme="@style/Theme.AppCompat.Light.DarkActionBar">
+              <application android:allowBackup="true" android:label="AriaVPN" android:theme="@style/Theme.AppCompat.Light.NoActionBar">
                   <activity android:name=".MainActivity" android:exported="true">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
                   </activity>
+                  <activity android:name=".EditorActivity" />
+                  <activity android:name=".SettingsActivity" />
                   <service android:name=".LocalVpnService" android:permission="android.permission.BIND_VPN_SERVICE" android:exported="false">
                       <intent-filter>
                           <action android:name="android.net.VpnService" />
@@ -30,6 +34,216 @@ jobs:
               </application>
           </manifest>
           EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/bg_rainbow_pastel.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://android.com">
+              <gradient android:type="linear" android:angle="135"
+                  android:startColor="#FFD1DC" android:centerColor="#FFF3B0" android:endColor="#BDE0FE" />
+          </shape>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/btn_paint_mix.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <layer-list xmlns:android="http://android.com">
+              <item>
+                  <shape android:shape="oval">
+                      <gradient android:type="sweep" android:startColor="#A0C4FF" android:centerColor="#FFAFCC" android:endColor="#CAFFBF" />
+                      <stroke android:width="4dp" android:color="#FFFFFF" />
+                  </shape>
+              </item>
+              <item android:top="10dp" android:bottom="10dp" android:left="10dp" android:right="10dp">
+                  <shape android:shape="oval">
+                      <gradient android:type="linear" android:angle="45" android:startColor="#FFC8DD" android:centerColor="#BDE0FE" android:endColor="#B9FBC0" />
+                  </shape>
+              </item>
+          </layer-list>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/card_pastel.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://android.com">
+              <solid android:color="#B3FFFFFF" />
+              <corners android:radius="20dp" />
+          </shape>
+          EOF
+          cat << 'EOF' > app/src/main/res/layout/activity_main.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <RelativeLayout xmlns:android="http://android.com"
+              android:layout_width="match_parent" android:layout_height="match_parent"
+              android:background="@drawable/bg_rainbow_pastel" android:padding="24dp">
+
+              <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                  android:text="AriaVPN" android:textSize="26sp" android:textStyle="bold"
+                  android:textColor="#4A4E69" android:layout_alignParentTop="true" />
+
+              <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+                  android:orientation="vertical" android:gravity="center" android:layout_centerInParent="true">
+
+                  <FrameLayout android:id="@+id/btnPower" android:layout_width="170dp" android:layout_height="170dp"
+                      android:background="@drawable/btn_paint_mix" android:elevation="8dp" android:clickable="true" android:focusable="true">
+                      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                          android:text="⏻" android:textSize="64sp" android:textColor="#FFFFFF" android:layout_gravity="center" />
+                  </FrameLayout>
+
+                  <TextView android:id="@+id/tvStatus" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                      android:text="Отключено" android:textSize="18sp" android:textStyle="bold"
+                      android:textColor="#4A4E69" android:layout_marginTop="20dp" />
+
+                  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                      android:text="127.0.0.1:1080" android:textSize="14sp" android:textColor="#6D6875" android:layout_marginTop="4dp" />
+              </LinearLayout>
+
+              <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                  android:orientation="horizontal" android:layout_alignParentBottom="true" android:weightSum="2">
+
+                  <LinearLayout android:id="@+id/btnEditor" android:layout_width="0dp" android:layout_height="85dp"
+                      android:layout_weight="1" android:layout_marginEnd="8dp" android:background="@drawable/card_pastel"
+                      android:gravity="center" android:orientation="vertical" android:clickable="true" android:focusable="true">
+                      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="✎" android:textSize="24sp" android:textColor="#4A4E69" />
+                      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Редактор" android:textSize="15sp" android:textStyle="bold" android:textColor="#4A4E69" />
+                  </LinearLayout>
+
+                  <LinearLayout android:id="@+id/btnSettings" android:layout_width="0dp" android:layout_height="85dp"
+                      android:layout_weight="1" android:layout_marginStart="8dp" android:background="@drawable/card_pastel"
+                      android:gravity="center" android:orientation="vertical" android:clickable="true" android:focusable="true">
+                      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="⚙" android:textSize="24sp" android:textColor="#4A4E69" />
+                      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Настройки" android:textSize="15sp" android:textStyle="bold" android:textColor="#4A4E69" />
+                  </LinearLayout>
+              </LinearLayout>
+          </RelativeLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/activity_editor.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <FrameLayout xmlns:android="http://android.com"
+              android:layout_width="match_parent" android:layout_height="match_parent" android:background="#D8F3DC">
+
+              <TextView android:layout_width="match_parent" android:layout_height="match_parent"
+                  android:text="★   ✦     ★       ✦   ★\n\n   ✦     ★     ✦       ★\n\n★     ✦     ★   ✦     ★\n\n   ★     ✦       ★   ✦\n\n★   ✦     ★     ✦     ★\n\n   ✦   ★     ✦     ★"
+                  android:textSize="32sp" android:textColor="#FFAFCC" android:gravity="center" android:alpha="0.65" />
+
+              <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+                  android:orientation="vertical" android:padding="20dp">
+                  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                      android:text="★ Редактор аргументов" android:textSize="22sp" android:textStyle="bold" android:textColor="#2D6A4F" android:layout_marginBottom="16dp" />
+                  <EditText android:id="@+id/etArgs" android:layout_width="match_parent" android:layout_height="0dp"
+                      android:layout_weight="1" android:background="@drawable/card_pastel" android:padding="16dp"
+                      android:gravity="top|start" android:text="--disorder 1 --auto=torst --tlsrec 1+s" android:textColor="#1B4332" android:textSize="16sp" />
+                  <Button android:id="@+id/btnSaveEditor" android:layout_width="match_parent" android:layout_height="55dp"
+                      android:layout_marginTop="16dp" android:text="Сохранить и закрыть" android:backgroundTint="#FFAFCC" android:textColor="#4A4E69" />
+              </LinearLayout>
+          </FrameLayout>
+          EOF
+          cat << 'EOF' > app/src/main/res/layout/activity_settings.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <FrameLayout xmlns:android="http://android.com"
+              android:layout_width="match_parent" android:layout_height="match_parent" android:background="#BDE0FE">
+
+              <TextView android:layout_width="match_parent" android:layout_height="match_parent"
+                  android:text=":3      :D        :3      :D\n\n   :D        :3        :D\n\n:3      :D        :3      :D\n\n   :D        :3        :D\n\n:3      :D        :3      :D"
+                  android:textSize="34sp" android:textStyle="bold" android:textColor="#FFFFFF" android:gravity="center" android:alpha="0.55" />
+
+              <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+                  android:orientation="vertical" android:padding="20dp">
+                  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                      android:text="Настройки :3" android:textSize="24sp" android:textStyle="bold" android:textColor="#1D3557" android:layout_marginBottom="16dp" />
+
+                  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:background="@drawable/card_pastel" android:orientation="vertical" android:padding="16dp">
+                      <Switch android:layout_width="match_parent" android:layout_height="48dp" android:text="Автозапуск при старте" android:textSize="16sp" android:textColor="#1D3557" />
+                      <Switch android:layout_width="match_parent" android:layout_height="48dp" android:text="Поддержка IPv6" android:checked="true" android:textSize="16sp" android:textColor="#1D3557" />
+                      <Switch android:layout_width="match_parent" android:layout_height="48dp" android:text="Свой DNS (1.1.1.1)" android:checked="true" android:textSize="16sp" android:textColor="#1D3557" />
+                      <Switch android:layout_width="match_parent" android:layout_height="48dp" android:text="Режим тихого уведомления :D" android:textSize="16sp" android:textColor="#1D3557" />
+                  </LinearLayout>
+
+                  <Button android:id="@+id/btnBackSettings" android:layout_width="match_parent" android:layout_height="55dp"
+                      android:layout_marginTop="20dp" android:text="Готово :D" android:backgroundTint="#FFFFFF" android:textColor="#1D3557" />
+              </LinearLayout>
+          </FrameLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/example/localvpn/MainActivity.kt
+          package com.example.localvpn
+          import android.app.Activity
+          import android.content.Intent
+          import android.net.VpnService
+          import android.os.Bundle
+          import android.view.View
+          import android.widget.TextView
+          import androidx.activity.result.contract.ActivityResultContracts
+          import androidx.appcompat.app.AppCompatActivity
+
+          class MainActivity : AppCompatActivity() {
+              private var isRunning = false
+              private lateinit var tvStatus: TextView
+              private val vpnPermissionLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+                  if (it.resultCode == Activity.RESULT_OK) startVpnService()
+              }
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContentView(R.layout.activity_main)
+                  tvStatus = findViewById(R.id.tvStatus)
+                  findViewById<View>(R.id.btnPower).setOnClickListener { if (isRunning) stopVpnService() else prepareVpn() }
+                  findViewById<View>(R.id.btnEditor).setOnClickListener { startActivity(Intent(this, EditorActivity::class.java)) }
+                  findViewById<View>(R.id.btnSettings).setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
+              }
+              private fun prepareVpn() {
+                  val i = VpnService.prepare(this)
+                  if (i != null) vpnPermissionLauncher.launch(i) else startVpnService()
+              }
+              private fun startVpnService() {
+                  startService(Intent(this, LocalVpnService::class.java))
+                  isRunning = true
+                  tvStatus.text = "Подключено (VPN)"
+              }
+              private fun stopVpnService() {
+                  startService(Intent(this, LocalVpnService::class.java).apply { action = LocalVpnService.ACTION_DISCONNECT })
+                  isRunning = false
+                  tvStatus.text = "Отключено"
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/example/localvpn/EditorActivity.kt
+          package com.example.localvpn
+          import android.os.Bundle
+          import android.widget.Button
+          import android.widget.EditText
+          import android.widget.Toast
+          import androidx.appcompat.app.AppCompatActivity
+
+          class EditorActivity : AppCompatActivity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContentView(R.layout.activity_editor)
+                  val prefs = getSharedPreferences("aria_prefs", MODE_PRIVATE)
+                  val etArgs = findViewById<EditText>(R.id.etArgs)
+                  etArgs.setText(prefs.getString("args", "--disorder 1 --auto=torst --tlsrec 1+s"))
+                  findViewById<Button>(R.id.btnSaveEditor).setOnClickListener {
+                      prefs.edit().putString("args", etArgs.text.toString()).apply()
+                      Toast.makeText(this, "Сохранено ★", Toast.LENGTH_SHORT).show()
+                      finish()
+                  }
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/example/localvpn/SettingsActivity.kt
+          package com.example.localvpn
+          import android.os.Bundle
+          import android.widget.Button
+          import androidx.appcompat.app.AppCompatActivity
+
+          class SettingsActivity : AppCompatActivity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContentView(R.layout.activity_settings)
+                  findViewById<Button>(R.id.btnBackSettings).setOnClickListener { finish() }
+              }
+          }
+          EOF
+
       - uses: actions/setup-java@v4
         with: { java-version: '17', distribution: 'temurin' }
       - uses: gradle/actions/setup-gradle@v3
