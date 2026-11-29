@@ -8,6 +8,7 @@ jobs:
       - name: Fix files
         run: |
           find . -type f \( -name "*.gradle" -o -name "*.kt" -o -name "*.xml" \) -exec sed -i '1s/^\xEF\xBB\xBF//' {} +
+          sed -i 's|mavenCentral()|maven { url "https://googleapis.com" }|g' settings.gradle
           printf "android.useAndroidX=true\norg.gradle.jvmargs=-Xmx2048m\n" > gradle.properties
       - uses: actions/setup-java@v4
         with: { java-version: '17', distribution: 'temurin' }
